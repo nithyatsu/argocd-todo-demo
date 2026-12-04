@@ -5,8 +5,8 @@ param environment string
 @secure()
 param mysqlPassword string
 
-@description('Commit of github.com/dockersamples/todo-list-app to run.')
-param sourceCommit string = '5a6fbf5caf982f1d928fe6c1c32aa74f1e95e063'
+@description('Image built from github.com/dockersamples/todo-list-app by .github/workflows/build-todo-image.yaml.')
+param image string = 'ghcr.io/nithyatsu/todo-list-app:5a6fbf5caf982f1d928fe6c1c32aa74f1e95e063'
 
 resource todoApp 'Radius.Core/applications@2025-08-01-preview' = {
   name: 'todo'
@@ -27,8 +27,6 @@ resource db 'Radius.Data/mySqlDatabases@2025-08-01-preview' = {
   }
 }
 
-// The sample publishes no image, so this runs its source on the stock Node image,
-// the same way the sample's compose.yaml does.
 resource web 'Radius.Compute/containers@2025-08-01-preview' = {
   name: 'todo'
   properties: {
@@ -36,15 +34,7 @@ resource web 'Radius.Compute/containers@2025-08-01-preview' = {
     application: todoApp.id
     containers: {
       web: {
-        image: 'node:22-alpine'
-        workingDir: '/tmp'
-        command: [
-          '/bin/sh'
-          '-c'
-        ]
-        args: [
-          'wget -qO- https://codeload.github.com/dockersamples/todo-list-app/tar.gz/${sourceCommit} | tar xz && cd todo-list-app-${sourceCommit} && yarn install --production && exec node src/index.js'
-        ]
+        image: image
         ports: {
           web: {
             containerPort: 3000
