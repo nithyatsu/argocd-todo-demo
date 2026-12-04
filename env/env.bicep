@@ -12,9 +12,9 @@ resource todoRecipePack 'Radius.Core/recipePacks@2025-08-01-preview' = {
         kind: 'bicep'
         source: 'ghcr.io/radius-project/kube-recipes/containers:${kubeRecipesVersion}'
       }
-      'Radius.Data/postgreSqlDatabases': {
+      'Radius.Data/mySqlDatabases': {
         kind: 'bicep'
-        source: 'ghcr.io/radius-project/kube-recipes/postgresqldatabases:${kubeRecipesVersion}'
+        source: 'ghcr.io/radius-project/kube-recipes/mysqldatabases:${kubeRecipesVersion}'
       }
     }
   }

@@ -3,7 +3,10 @@ extension radius
 param environment string
 
 @secure()
-param postgresPassword string
+param mysqlPassword string
+
+@description('Commit of github.com/dockersamples/todo-list-app to run.')
+param sourceCommit string = '5a6fbf5caf982f1d928fe6c1c32aa74f1e95e063'
 
 resource todoApp 'Radius.Core/applications@2025-08-01-preview' = {
   name: 'todo'
@@ -12,55 +15,59 @@ resource todoApp 'Radius.Core/applications@2025-08-01-preview' = {
   }
 }
 
-resource db 'Radius.Data/postgreSqlDatabases@2025-08-01-preview' = {
-  name: 'tododb'
+resource db 'Radius.Data/mySqlDatabases@2025-08-01-preview' = {
+  name: 'mysql'
   properties: {
     environment: environment
     application: todoApp.id
+    version: '8.0'
     username: 'todo'
-    password: postgresPassword
-    database: 'todo'
-    size: 'S'
+    password: mysqlPassword
+    database: 'todos'
   }
 }
 
+// The sample publishes no image, so this runs its source on the stock Node image,
+// the same way the sample's compose.yaml does.
 resource web 'Radius.Compute/containers@2025-08-01-preview' = {
   name: 'todo'
   properties: {
     environment: environment
     application: todoApp.id
     containers: {
-      vikunja: {
-        image: 'docker.io/vikunja/vikunja:2.8.0'
+      web: {
+        image: 'node:22-alpine'
+        workingDir: '/tmp'
+        command: [
+          '/bin/sh'
+          '-c'
+        ]
+        args: [
+          'wget -qO- https://codeload.github.com/dockersamples/todo-list-app/tar.gz/${sourceCommit} | tar xz && cd todo-list-app-${sourceCommit} && yarn install --production && exec node src/index.js'
+        ]
         ports: {
           web: {
-            containerPort: 3456
+            containerPort: 3000
           }
         }
         env: {
-          VIKUNJA_SERVICE_PUBLICURL: {
-            value: 'http://localhost:3456/'
+          MYSQL_HOST: {
+            value: db.properties.host
           }
-          VIKUNJA_DATABASE_TYPE: {
-            value: 'postgres'
-          }
-          VIKUNJA_DATABASE_HOST: {
-            value: '${db.properties.host}:5432'
-          }
-          VIKUNJA_DATABASE_USER: {
+          MYSQL_USER: {
             value: 'todo'
           }
-          VIKUNJA_DATABASE_PASSWORD: {
-            value: postgresPassword
+          MYSQL_PASSWORD: {
+            value: mysqlPassword
           }
-          VIKUNJA_DATABASE_DATABASE: {
-            value: 'todo'
+          MYSQL_DB: {
+            value: 'todos'
           }
         }
       }
     }
     connections: {
-      tododb: {
+      mysql: {
         disableDefaultEnvVars: true
         source: db.id
       }
